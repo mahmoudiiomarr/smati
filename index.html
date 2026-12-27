@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My shop</title>
+<meta name="claude:search" content="A simple personal shop page. Add products with names and prices, put them in a basket and see the total. A plain market-stall look with price tags, also useful as a mini store or product list.">
+<style>
+:root{--bg:#eef3ef;--card:#fff;--ink:#17302a;--soft:#587069;--line:#c5d4cc;--tag:#ffd84d;--tagink:#17302a;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#12201c;--card:#1b2d28;--ink:#e8f1ec;--soft:#9db5ac;--line:#35504a;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#12201c;--card:#1b2d28;--ink:#e8f1ec;--soft:#9db5ac;--line:#35504a;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:860px;margin:auto;padding:24px 16px}
+h1{font-size:2.4rem;margin:0;border-bottom:4px solid var(--ink)}
+h1 input{font:inherit;border:0;background:none;color:inherit;width:100%;padding:0}
+h2{font-size:1.2rem;margin:32px 0 12px}
+ul{list-style:none;padding:0;margin:0}
+#items{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+#items li{background:var(--card);border:1px solid var(--line);padding:14px;display:flex;flex-direction:column;gap:10px;align-items:flex-start;overflow-wrap:anywhere}
+.price{background:var(--tag);color:var(--tagink);font-weight:700;padding:2px 12px 2px 18px;clip-path:polygon(10px 0,100% 0,100% 100%,10px 100%,0 50%)}
+button,input{font:inherit;color:var(--ink)}
+button{background:var(--card);border:1px solid var(--ink);padding:6px 12px;cursor:pointer}
+.link{border:0;background:none;color:var(--soft);text-decoration:underline;padding:0}
+#basket li{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+form{display:flex;flex-wrap:wrap;gap:8px}
+form input{background:var(--card);border:1px solid var(--line);padding:6px 10px;flex:1 1 140px;min-width:0}
+#total{font-size:1.4rem;font-weight:700}
+</style>
+</head>
+<body>
+<main>
+<h1><input id="name" aria-label="Shop name" value="yomnasmati"></h1>
+<h2>Products</h2>
+<ul id="items"></ul>
+<h2>Basket</h2>
+<ul id="basket"></ul>
+<p id="total"></p>
+<button id="clear">Empty basket</button>
+<h2>Add a product</h2>
+<form id="add">
+<input id="pn" placeholder="Product name" aria-label="Product name" required>
+<input id="pp" type="number" min="0" step="0.001" placeholder="Price (TND)" aria-label="Price in TND" required>
+<button>Add product</button>
+</form>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let s={name:'yomnasmati',items:[{id:1,n:'Sample mug',p:18},{id:2,n:'Sample tote bag',p:25},{id:3,n:'Sample notebook',p:9.5}],cart:{}};
+try{const d=JSON.parse(localStorage.getItem('shop'));if(d)s=d;if(s.name==='My shop')s.name='yomnasmati'}catch(e){}
+const money=v=>v.toFixed(3)+' TND';
+function el(tag,text,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e}
+function btn(text,fn,cls){const b=el('button',text,cls);b.onclick=()=>{fn();draw()};return b}
+function draw(){
+  $('items').replaceChildren(...s.items.map(i=>{
+    const li=document.createElement('li');
+    li.append(el('strong',i.n),el('span',money(i.p),'price'),
+      btn('Add to basket',()=>s.cart[i.id]=(s.cart[i.id]||0)+1),
+      btn('Delete product',()=>{s.items=s.items.filter(x=>x!==i);delete s.cart[i.id]},'link'));
+    return li}));
+  if(!s.items.length)$('items').append(el('li','No products yet. Add your first one below.'));
+  let t=0;
+  $('basket').replaceChildren(...s.items.filter(i=>s.cart[i.id]).map(i=>{
+    const q=s.cart[i.id];t+=q*i.p;
+    const li=document.createElement('li');
+    li.append(el('span',q+' × '+i.n),btn('Remove one',()=>{if(!--s.cart[i.id])delete s.cart[i.id]},'link'));
+    return li}));
+  $('total').textContent=t||Object.keys(s.cart).length?'Total: '+money(t):'Your basket is empty.';
+  save();
+}
+function save(){try{localStorage.setItem('shop',JSON.stringify(s))}catch(e){}}
+$('name').value=s.name;
+$('name').oninput=e=>{s.name=e.target.value;save()};
+$('clear').onclick=()=>{s.cart={};draw()};
+$('add').onsubmit=e=>{e.preventDefault();const n=$('pn').value.trim();if(!n)return;s.items.push({id:Date.now(),n,p:+$('pp').value});e.target.reset();draw()};
+draw();
+</script>
+</body>
+</html>
